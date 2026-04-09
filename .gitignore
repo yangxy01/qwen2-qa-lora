@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.Python
+*.egg-info/
+
+# 原始数据集（体积大，用 convert_data.py 生成 *_sft.jsonl 即可）
+data/train.json
+data/dev.json
+
+# 合并后的完整模型（体积 15GB+，建议上传至 HuggingFace Hub）
+output/qwen2_qa_merged/
+
+# 训练日志 / 可视化工具
+*.log
+wandb/
+runs/
+tensorboard_logs/
+
+# 系统 / 编辑器
+.DS_Store
+.idea/
+.vscode/
+*.swp
