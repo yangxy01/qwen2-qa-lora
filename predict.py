@@ -53,7 +53,7 @@ def load_model(model_path: str, base_model_name: str = None, use_4bit: bool = Fa
                 base_model_name,
                 device_map="auto",
                 trust_remote_code=True,
-                torch_dtype=torch.bfloat16,
+                torch_dtype=torch.float32,
             )
         model = PeftModel.from_pretrained(base_model, model_path)
     else:
@@ -62,10 +62,13 @@ def load_model(model_path: str, base_model_name: str = None, use_4bit: bool = Fa
             model_path,
             device_map="auto",
             trust_remote_code=True,
-            torch_dtype=torch.bfloat16,
+            torch_dtype=torch.float32,
         )
 
-    tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+    tokenizer = AutoTokenizer.from_pretrained(
+        model_path if not base_model_name else base_model_name,
+        trust_remote_code=True,
+    )
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
@@ -88,7 +91,9 @@ def generate_answer(question: str, tokenizer, model, max_new_tokens: int = 128) 
             **inputs,
             max_new_tokens=max_new_tokens,
             do_sample=False,       # greedy，保证可复现
-            temperature=1.0,
+            top_p=None,
+            top_k=None,
+            temperature=None,
             pad_token_id=tokenizer.pad_token_id,
         )
 
@@ -163,16 +168,18 @@ def interactive_chat(tokenizer, model):
 
 def main():
     parser = argparse.ArgumentParser(description="Qwen2 QA 推理")
-    parser.add_argument("--model_path", default="output/qwen2_qa_merged",
-                        help="模型路径（合并后的模型 或 LoRA adapter 目录）")
-    parser.add_argument("--base_model", default=None,
-                        help="基座模型名（仅 LoRA 模式需要，如 Qwen/Qwen2-7B-Instruct）")
-    parser.add_argument("--use_4bit", action="store_true", help="LoRA 模式下是否用 4-bit 量化加载基座")
+    parser.add_argument("--model_path", default="output/qwen2_qa_lora",
+                        help="模型路径（LoRA adapter 目录 或 合并后的模型）")
+    parser.add_argument("--base_model", default="Qwen/Qwen2-7B-Instruct",
+                        help="基座模型名（LoRA 模式需要，设为空字符串可直接加载合并模型）")
+    parser.add_argument("--use_4bit", action="store_true", default=False,
+                        help="LoRA 模式下是否用 4-bit 量化加载基座")
     parser.add_argument("--eval_data", default="data/dev_sft.jsonl", help="评估数据路径")
     parser.add_argument("--skip_eval", action="store_true", help="跳过 BLEU 评估")
     args = parser.parse_args()
 
-    tokenizer, model = load_model(args.model_path, args.base_model, args.use_4bit)
+    base = args.base_model if args.base_model else None
+    tokenizer, model = load_model(args.model_path, base, args.use_4bit)
 
     if not args.skip_eval:
         evaluate_bleu(tokenizer, model, args.eval_data)
