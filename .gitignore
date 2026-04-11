@@ -9,7 +9,7 @@ __pycache__/
 data/train.json
 data/dev.json
 
-# 合并后的完整模型（体积 15GB+，建议上传至 HuggingFace Hub）
+# 合并后的完整模型（单文件超 GitHub LFS 2GB 限制，如需分享请上传 HuggingFace Hub）
 output/qwen2_qa_merged/
 
 # 训练日志 / 可视化工具
